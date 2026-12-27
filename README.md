@@ -39,14 +39,14 @@ dotnet build src/Rarity/Rarity.csproj -c Release
 ## Share it with friends
 
 1. Push this folder to a public GitHub repository at `moralevi/Rarity`. If you use another name, change `RepoUrl` in `Rarity.csproj` and `REPO` in `scripts/make_repo.py`.
-2. Push a tag such as `v0.1.0`. The workflow builds the plugin and creates the release.
+2. On GitHub, open Releases, then Draft a new release. Type a new tag such as `v0.1.0`, and publish. The workflow builds the plugin and adds the files a minute or two later. Pushing a tag with git works too.
 3. Friends open `/xlsettings`, go to Experimental, and add this under Custom Plugin Repositories:
 
 ```
 https://github.com/moralevi/Rarity/releases/latest/download/repo.json
 ```
 
-For each update, raise `Version` in `Rarity.csproj` before you push the next tag, or friends will not be offered it.
+For each update, raise `Version` in `Rarity.csproj` before you publish the next release, or friends will not be offered it.
 
 ## Update the drop rates
 
