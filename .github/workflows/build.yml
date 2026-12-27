@@ -40,10 +40,13 @@ jobs:
           Expand-Archive dist/latest.zip unpacked
           python scripts/make_repo.py unpacked/Rarity.json dist/repo.json
 
+      # Only a convenience copy, so a full storage quota must not stop a release.
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: Rarity
           path: dist/
+          retention-days: 3
 
       - name: Release
         if: startsWith(github.ref, 'refs/tags/v')
