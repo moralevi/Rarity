@@ -13,5 +13,6 @@
   <ItemGroup>
     <EmbeddedResource Include="Data\drops.json" LogicalName="drops.json" />
     <Content Include="..\..\images\icon.png" Link="images\icon.png" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <Content Include="..\..\THIRD_PARTY.md" Link="THIRD_PARTY.md" CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
 </Project>
