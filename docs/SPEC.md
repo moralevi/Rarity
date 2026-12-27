@@ -26,6 +26,14 @@ Answer three questions while farming: how many times have I tried, how unlucky a
 - Not a clear where the item could not drop for you. If the item is in every chest but no chest showed it, or you may only pass on it, the attempt is taken back when you leave. This covers savage loot that is already used up for the week.
 - Attempts are remembered with the number of people sharing the chest, because that changes the odds.
 
+## Taking things off the list
+
+| Action | Counts | Comes back |
+|---|---|---|
+| Clear | Kept | When you farm it again, or by hand |
+| Stop hunting | Kept | Only by hand |
+| Reset count to 0 | Erased, after asking | With the next attempt |
+
 ## Luck
 
 - Drop rates are counts of real chests from XIVStats. For each item, the newest patch is used, and older patches are added only while they agree with it. This matters because the drop rate of trial mounts rises as they age: Recollection (Extreme) went from about 5% to 20% between patches 7.3 and 7.4.

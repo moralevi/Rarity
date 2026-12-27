@@ -12,6 +12,7 @@ It only reads information: it never rolls, moves your character or automates any
 - Suggests which duty to farm next, and what you can nearly buy with totems.
 - Lets you add any other item, from any duty or counted by hand.
 - Keeps separate counts for each character.
+- Lets you clear your list without losing any counts.
 
 ## Commands
 
@@ -58,4 +59,6 @@ python scripts/build_drops.py FFXIVGachaSpreadsheet ffxiv-datamining
 
 New duties appear in the plugin once players have logged them there. Until then, add the item under My items.
 
-Credits are in [THIRD_PARTY.md](THIRD_PARTY.md).
+## Licence
+
+MIT, see [LICENSE](LICENSE). Credits for the drop data are in [THIRD_PARTY.md](THIRD_PARTY.md).

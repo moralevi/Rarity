@@ -15,12 +15,15 @@ internal sealed class HuntsTab(Configuration config, Catalog catalog, Tracker tr
 {
     private enum Show
     {
-        Started,
+        OnMyList,
         Missing,
-        Found,
+        Cleared,
         Stopped,
+        Found,
         Everything,
     }
+
+    private static readonly TimeSpan NoteTime = TimeSpan.FromSeconds(8);
 
     private List<Quarry> filtered = [];
     private string search = string.Empty;
@@ -31,6 +34,8 @@ internal sealed class HuntsTab(Configuration config, Catalog catalog, Tracker tr
     private ulong seenCharacter;
     private bool dirty = true;
     private bool confirmRestart;
+    private string note = string.Empty;
+    private DateTime noteUntil;
 
     public void Select(uint item)
     {
@@ -47,6 +52,7 @@ internal sealed class HuntsTab(Configuration config, Catalog catalog, Tracker tr
         }
 
         DrawFilters();
+        DrawListActions(log);
         Refresh(log);
 
         var available = ImGui.GetContentRegionAvail();
@@ -72,13 +78,13 @@ internal sealed class HuntsTab(Configuration config, Catalog catalog, Tracker tr
 
         ImGui.SameLine();
         ImGui.SetNextItemWidth(110 * scale);
-        using (var combo = ImRaii.Combo("##show", show.ToString()))
+        using (var combo = ImRaii.Combo("##show", Label(show)))
         {
             if (combo)
             {
                 foreach (var option in Enum.GetValues<Show>())
                 {
-                    if (ImGui.Selectable(option.ToString(), option == show))
+                    if (ImGui.Selectable(Label(option), option == show))
                     {
                         show = option;
                         dirty = true;
@@ -111,6 +117,42 @@ internal sealed class HuntsTab(Configuration config, Catalog catalog, Tracker tr
         }
     }
 
+    private static string Label(Show option) => option == Show.OnMyList ? "On my list" : option.ToString();
+
+    private void DrawListActions(CharacterLog log)
+    {
+        var showing = catalog.Showing(tracker.CurrentDuty).Select(quarry => quarry.Id).ToList();
+        var listed = log.Listed(showing).Count;
+        using (ImRaii.Disabled(listed == 0))
+        {
+            if (ImGui.Button("Clear my list"))
+            {
+                note = Voice.Cleared(config.Dramatic, log.ClearList(showing));
+                noteUntil = DateTime.UtcNow + NoteTime;
+                Saved();
+            }
+        }
+
+        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+            ImGui.SetTooltip("Takes everything off your list and the bar.\nYour counts are kept, and a hunt comes back when you farm it again.");
+
+        var cleared = log.Items.Values.Count(item => item.Cleared);
+        if (cleared > 0)
+        {
+            ImGui.SameLine();
+            if (ImGui.Button($"Bring back {cleared} cleared"))
+            {
+                log.BringBack();
+                noteUntil = default;
+                Saved();
+            }
+        }
+
+        ImGui.SameLine();
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextColored(Theme.Muted, DateTime.UtcNow < noteUntil ? note : $"{listed} on your list");
+    }
+
     private void Refresh(CharacterLog log)
     {
         var character = Service.PlayerState.ContentId;
@@ -127,7 +169,7 @@ internal sealed class HuntsTab(Configuration config, Catalog catalog, Tracker tr
             .Where(quarry => words.All(word =>
                 quarry.Name.Contains(word, StringComparison.OrdinalIgnoreCase)
                 || quarry.Sources.Any(drop => Catalog.DutyName(drop.Duty).Contains(word, StringComparison.OrdinalIgnoreCase))))
-            .OrderByDescending(quarry => log.Items.GetValueOrDefault(quarry.Id)?.LastTryUtc ?? default)
+            .OrderByDescending(quarry => log.Items.GetValueOrDefault(quarry.Id) is { } item && (!item.Cleared || show == Show.Cleared) ? item.LastTryUtc : default)
             .ThenBy(quarry => quarry.Kind)
             .ThenBy(quarry => quarry.Sources[0].Duty)
             .ToList();
@@ -138,7 +180,8 @@ internal sealed class HuntsTab(Configuration config, Catalog catalog, Tracker tr
         var item = log.Items.GetValueOrDefault(quarry.Id);
         return show switch
         {
-            Show.Started => catalog.IsWanted(quarry) && item is not null && item.Tracked + item.Adjusted > 0,
+            Show.OnMyList => catalog.IsWanted(quarry) && item is { OnList: true },
+            Show.Cleared => item is { Cleared: true },
             Show.Missing => catalog.IsWanted(quarry),
             Show.Found => quarry.Owned || item?.FoundUtc is not null,
             Show.Stopped => item is { Hidden: true },
@@ -189,7 +232,7 @@ internal sealed class HuntsTab(Configuration config, Catalog catalog, Tracker tr
         ImGui.SetCursorPos(new Vector2(textX, start.Y + (icon / 2)));
         var stats = catalog.Stats(quarry);
         var where = Catalog.DutyName(quarry.Sources[0].Duty) + (quarry.Sources.Count > 1 ? $" +{quarry.Sources.Count - 1}" : string.Empty);
-        ImGui.TextColored(Theme.Muted, stats.Attempts > 0 ? $"{Parts.Tries(stats.Attempts)}, {where}" : where);
+        ImGui.TextColored(Theme.Muted, stats.Attempts > 0 ? $"{Parts.Tries(stats.Attempts)}{(catalog.IsCleared(quarry) ? " saved" : string.Empty)}, {where}" : where);
     }
 
     private void DrawDetails(CharacterLog log)
@@ -244,6 +287,10 @@ internal sealed class HuntsTab(Configuration config, Catalog catalog, Tracker tr
         else if (item is { Hidden: true })
         {
             ImGui.TextColored(Theme.Gold, "Not being hunted");
+        }
+        else if (item is { Cleared: true })
+        {
+            ImGui.TextColored(Theme.Gold, "Off your list, count saved");
         }
         else
         {
@@ -347,6 +394,7 @@ internal sealed class HuntsTab(Configuration config, Catalog catalog, Tracker tr
             var changed = log.Item(quarry.Id);
             changed.Adjusted++;
             changed.LastTryUtc = DateTime.UtcNow;
+            changed.Cleared = false;
             Saved();
         }
 
@@ -360,8 +408,23 @@ internal sealed class HuntsTab(Configuration config, Catalog catalog, Tracker tr
             }
         }
 
+        if (item is { Cleared: true })
+        {
+            if (ImGui.Button("Put back on my list"))
+            {
+                item.Cleared = false;
+                Saved();
+            }
+        }
+        else if (item is { OnList: true } && ImGui.Button("Clear from my list"))
+        {
+            item.Cleared = true;
+            Saved();
+        }
+
         var hidden = item is { Hidden: true };
-        ImGui.SameLine();
+        if (item is { Cleared: true } or { OnList: true })
+            ImGui.SameLine();
         if (ImGui.Button(hidden ? "Hunt this again" : "Stop hunting this"))
         {
             log.Item(quarry.Id).Hidden = !hidden;
@@ -381,13 +444,13 @@ internal sealed class HuntsTab(Configuration config, Catalog catalog, Tracker tr
 
         if (!confirmRestart)
         {
-            if (ImGui.Button("Clear this count"))
+            if (ImGui.Button("Reset count to 0"))
                 confirmRestart = true;
             return;
         }
 
-        ImGui.TextWrapped("Clear the attempts and drops counted for this item? This cannot be undone.");
-        if (ImGui.Button("Yes, clear it"))
+        ImGui.TextWrapped("Reset the attempts and drops counted for this item to 0? This cannot be undone.");
+        if (ImGui.Button("Yes, reset it"))
         {
             item.Restart();
             confirmRestart = false;

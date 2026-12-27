@@ -53,7 +53,7 @@ internal sealed class BarWindow : Window
 
     public override bool DrawConditions()
     {
-        if (!config.BarEnabled || !catalog.IsReady || config.Current() is not { } log)
+        if (!config.BarEnabled || !catalog.IsReady || config.Current() is null)
             return false;
 
         var condition = Service.Condition;
@@ -65,30 +65,13 @@ internal sealed class BarWindow : Window
         if (config.BarHideInCombat && condition[ConditionFlag.InCombat])
             return false;
 
-        var here = tracker.CurrentDuty == 0 ? [] : Order(catalog.WantedIn(tracker.CurrentDuty)).ToList();
-        if (tracker.CurrentDuty != 0 && here.Count == 0 && config.BarHideInUselessDuties)
+        if (tracker.CurrentDuty != 0 && config.BarHideInUselessDuties && catalog.OnBar(tracker.CurrentDuty).Count == 0)
             return false;
 
-        var all = here.Count > 0 ? here : LastHunted(log);
+        var all = catalog.Showing(tracker.CurrentDuty);
         shown = all.Take(config.BarRows).ToList();
         hiddenCount = all.Count - shown.Count;
         return true;
-    }
-
-    private static IEnumerable<Quarry> Order(IEnumerable<Quarry> quarries) => quarries.OrderBy(q => q.Kind).ThenBy(q => q.Name);
-
-    private List<Quarry> LastHunted(CharacterLog log)
-    {
-        var last = Order(catalog.WantedIn(log.LastDuty)).ToList();
-        if (last.Count > 0)
-            return last;
-
-        // Everything from the last duty is found, so fall back to whatever was tried most recently.
-        return catalog.All
-            .Where(quarry => catalog.IsWanted(quarry) && log.Items.GetValueOrDefault(quarry.Id) is { } item && item.LastTryUtc != default)
-            .OrderByDescending(quarry => log.Items[quarry.Id].LastTryUtc)
-            .Take(1)
-            .ToList();
     }
 
     public override void PreDraw()
@@ -167,6 +150,23 @@ internal sealed class BarWindow : Window
         if (ImGui.MenuItem("Take one away"))
             Adjust(log, quarry, -1);
         ImGui.Separator();
+        if (ImGui.MenuItem("Clear this from my list"))
+        {
+            log.Item(quarry.Id).Cleared = true;
+            config.Save();
+            catalog.Touch();
+        }
+
+        if (ImGui.MenuItem("Clear my whole list"))
+        {
+            log.ClearList(catalog.Showing(tracker.CurrentDuty).Select(shownNow => shownNow.Id));
+            config.Save();
+            catalog.Touch();
+        }
+
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Your counts are kept. A hunt comes back when you farm it again.");
+        ImGui.Separator();
         if (ImGui.MenuItem("Stop hunting this"))
         {
             log.Item(quarry.Id).Hidden = true;
@@ -192,7 +192,11 @@ internal sealed class BarWindow : Window
         var item = log.Item(quarry.Id);
         item.Adjusted += by;
         if (by > 0)
+        {
             item.LastTryUtc = DateTime.UtcNow;
+            item.Cleared = false;
+        }
+
         config.Save();
         catalog.Touch();
     }

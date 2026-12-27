@@ -308,6 +308,83 @@ Test("starting again keeps an item hidden", () =>
     Equal(true, item.Hidden);
 });
 
+Test("clearing the list keeps every count", () =>
+{
+    var log = new CharacterLog();
+    log.Item(Mount).Tries["63:8"] = 40;
+    log.Item(Mount).Seen = 7;
+    log.Item(Mount).LostRolls = 6;
+    log.Duty(Trial).Before = 12;
+    log.Item(500).Adjusted = 3;
+    Equal(2, log.ClearList([]));
+    Equal(true, log.Item(Mount).Cleared);
+    Equal(false, log.Item(Mount).OnList);
+    Equal(40, log.Item(Mount).Tracked);
+    Equal(7, log.Item(Mount).Seen);
+    Equal(6, log.Item(Mount).LostRolls);
+    Equal(52, Stats(log, Mount, trialDrops[0]).Attempts);
+    Equal(3, log.Item(500).Adjusted);
+    Equal(0, log.ClearList([]));
+});
+
+Test("farming a cleared item again carries on from the old count", () =>
+{
+    var log = new CharacterLog();
+    log.Item(Mount).Tries["63:8"] = 40;
+    log.ClearList([]);
+    var run = Enter(log, Trial, trialDrops);
+    Equal(false, log.Item(Mount).Cleared);
+    run.Complete(t0.AddMinutes(8));
+    run.Finish(t0.AddMinutes(9), true);
+    Equal(41, log.Item(Mount).Tracked);
+    Equal(true, log.Item(Mount).OnList);
+});
+
+Test("farming something else leaves cleared items alone", () =>
+{
+    var log = new CharacterLog();
+    log.Item(Mount).Tries["63:8"] = 40;
+    log.ClearList([]);
+    Enter(log, Savage, savageDrops).Complete(t0.AddMinutes(8));
+    Equal(true, log.Item(Mount).Cleared);
+    Equal(1, log.Listed([]).Count);
+});
+
+Test("clearing in the middle of a run still counts that clear", () =>
+{
+    var log = new CharacterLog();
+    var run = Enter(log, Trial, trialDrops);
+    Equal(2, log.ClearList([Mount, Nightmare]));
+    Equal(0, log.Listed([Mount, Nightmare]).Count);
+    run.Complete(t0.AddMinutes(8));
+    Equal(1, log.Item(Mount).Tracked);
+    Equal(false, log.Item(Mount).Cleared);
+});
+
+Test("clearing skips found and stopped items", () =>
+{
+    var log = new CharacterLog();
+    log.Item(1).Tries["1:8"] = 5;
+    log.Item(1).FoundUtc = t0;
+    log.Item(2).Tries["1:8"] = 5;
+    log.Item(2).Hidden = true;
+    log.Item(3).Tries["1:8"] = 5;
+    Equal(1, log.ClearList([1, 2]));
+    Equal(false, log.Item(1).Cleared);
+    Equal(false, log.Item(2).Cleared);
+});
+
+Test("bringing the list back restores all of it", () =>
+{
+    var log = new CharacterLog();
+    log.Item(1).Tries["1:8"] = 5;
+    log.Item(2).Adjusted = 2;
+    log.ClearList([]);
+    Equal(2, log.BringBack());
+    Equal(2, log.Listed([]).Count);
+    Equal(0, log.BringBack());
+});
+
 Test("next up puts the best chance first", () =>
 {
     var missing = new[] { Make(1, 10, 0.2), Make(2, 20, 0.05), Make(2, 21, 0.3), Make(Drop.ByHand, 30, 1) };
@@ -350,6 +427,8 @@ Test("every line can be written in both voices", () =>
         if (!string.Format(Voice.Lost(dramatic, attempts), "Item").Contains("Item"))
             throw new Exception("lost line lost the item");
         Voice.Mood(dramatic, stats);
+        if (!Voice.Cleared(dramatic, attempts).Contains(attempts.ToString()))
+            throw new Exception("cleared line lost the count");
     }
 
     Equal("On the first clear I counted", Voice.FoundDetail(new ItemStats(1, 1, 0.02, null), false));

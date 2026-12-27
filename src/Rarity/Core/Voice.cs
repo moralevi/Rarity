@@ -110,6 +110,14 @@ public static class Voice
     public static string EmptyBar(bool dramatic) =>
         dramatic ? "Nothing on the rack yet, darling" : "Nothing hunted yet";
 
+    public static string Cleared(bool dramatic, int count)
+    {
+        var hunts = count == 1 ? "1 hunt" : $"{count} hunts";
+        return dramatic
+            ? $"A spotless rack! {hunts} folded away, with every count pinned in place."
+            : $"{hunts} cleared. The counts are saved.";
+    }
+
     public static string AskTitle(bool dramatic) => dramatic ? "A moment, darling" : "Earlier clears";
 
     public static string Percent(double value) => value switch

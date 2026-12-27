@@ -50,6 +50,13 @@ public sealed class DutyRun
         guaranteed = drops.Where(drop => drop.Guaranteed).Select(drop => drop.Item).ToHashSet();
         if (items.Count > 0)
             log.LastDuty = duty;
+
+        // Coming back to farm something picks the old count up again.
+        foreach (var id in items.Keys)
+        {
+            if (log.Items.TryGetValue(id, out var item))
+                item.Cleared = false;
+        }
     }
 
     public uint Duty { get; }
@@ -176,6 +183,7 @@ public sealed class DutyRun
         var itemLog = log.Item(id);
         itemLog.Tries[entry.CountedAs] = itemLog.Tries.GetValueOrDefault(entry.CountedAs) + 1;
         itemLog.LastTryUtc = now;
+        itemLog.Cleared = false;
     }
 
     private bool Uncount(uint id, Entry entry)

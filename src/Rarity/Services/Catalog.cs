@@ -128,6 +128,34 @@ internal sealed class Catalog : IDisposable
     public IEnumerable<Quarry> WantedIn(uint duty) =>
         byDuty[duty].Select(drop => Find(drop.Item)).OfType<Quarry>().Distinct().Where(IsWanted);
 
+    /// <summary>Whether the user took the item off the list. It still counts as wanted when they farm it again.</summary>
+    public bool IsCleared(Quarry quarry) => config.Current()?.Items.GetValueOrDefault(quarry.Id) is { Cleared: true };
+
+    /// <summary>What the bar shows: hunts in the duty you are in, otherwise the last ones you farmed.</summary>
+    public List<Quarry> Showing(uint currentDuty)
+    {
+        if (config.Current() is not { } log)
+            return [];
+
+        if (OnBar(currentDuty) is { Count: > 0 } here)
+            return here;
+        if (OnBar(log.LastDuty) is { Count: > 0 } last)
+            return last;
+
+        // Everything from the last duty is found or cleared, so fall back to whatever was tried most recently.
+        return All
+            .Where(quarry => IsWanted(quarry) && log.Items.GetValueOrDefault(quarry.Id) is { Cleared: false } item && item.LastTryUtc != default)
+            .OrderByDescending(quarry => log.Items[quarry.Id].LastTryUtc)
+            .Take(1)
+            .ToList();
+    }
+
+    /// <summary>Hunts in one duty that have not been cleared from the list, most wanted first.</summary>
+    public List<Quarry> OnBar(uint duty) =>
+        duty == Drop.ByHand
+            ? []
+            : WantedIn(duty).Where(quarry => !IsCleared(quarry)).OrderBy(quarry => quarry.Kind).ThenBy(quarry => quarry.Name).ToList();
+
     /// <summary>Joins the drop table with the user's own items.</summary>
     public void Rebuild()
     {

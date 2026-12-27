@@ -26,6 +26,12 @@ An old extreme trial you can clear alone with an unrestricted party is the quick
 - [ ] When you pass, "Passed on it" goes up instead.
 - [ ] Any item works for this. Faded orchestrion copies drop about a third of the time.
 
+## Clearing the list
+- [ ] "Clear my list" empties the bar and the "On my list" filter. The hunts move to the "Cleared" filter with their counts.
+- [ ] Going back into one of those duties puts that hunt on the bar again, and the count carries on from where it was.
+- [ ] "Bring back" restores the rest.
+- [ ] Counts from version 0.1.0 are still there after updating.
+
 ## Savage
 - [ ] A clear with your weekly loot already used counts as a clear, but not as an attempt once you leave.
 
