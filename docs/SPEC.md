@@ -77,4 +77,3 @@ Gate: a friend installs from the repository link and receives one update.
 
 - **Patch 8.0 (23 February 2027)** needs Dalamud API 16, so the plugin will stop loading until it is updated and rebuilt.
 - **Other patches** can move the loot list in memory. If the list cannot be found, the plugin says so, keeps counting clears and never takes any back. If it is found but misread, drops simply stop being seen, so check "dropped X of Y" after each patch.
-- **Official repository**: its AI policy auto-rejects entirely AI-generated plugins. Friends installs through a custom repository are not covered by it.
