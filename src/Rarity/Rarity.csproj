@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Dalamud.NET.Sdk/15.0.0">
+  <PropertyGroup>
+    <Version>0.1.0.0</Version>
+    <Author>Mora</Author>
+    <Name>Rarity</Name>
+    <Punchline>Counts every attempt at the drops you are missing. Dramatically.</Punchline>
+    <Description>An attempt counter for mounts, minions, orchestrion rolls and cards from trials, raids and dungeons, inspired by the World of Warcraft addon of the same name. Shows how many clears you have done, how lucky you are, how often it dropped for someone else and how close you are to buying it with totems. Read-only: it never rolls, clicks or automates anything.</Description>
+    <RepoUrl>https://github.com/moralevi/Rarity</RepoUrl>
+    <Tags>mounts;minions;collection;drops;farming;loot;luck</Tags>
+    <AcceptsFeedback>false</AcceptsFeedback>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Data\drops.json" LogicalName="drops.json" />
+    <Content Include="..\..\images\icon.png" Link="images\icon.png" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+</Project>
